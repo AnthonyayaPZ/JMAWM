@@ -1,0 +1,25 @@
+# JMAWM — JEPA-driven multi-agent world model for tumor treatment planning.
+# Train on a single RTX 5090 (32GB) with torch 2.8.0+cu128.
+
+# --- core ---
+# Install torch separately to match your CUDA: torch==2.8.0+cu128 (cu128 wheel index).
+torch==2.8.0
+numpy
+PyYAML            # config loader (JMAWM/common/config.py)
+
+# --- stage-2 clinical join (PROTEAS xlsx) ---
+pandas
+openpyxl          # read PROTEAS-Clinical_and_demographic_data.xlsx
+
+# --- data preprocessing / RTP dose (optional, only for re-preprocessing) ---
+nibabel           # PROTEAS *_RTP.nii.gz / brain masks
+
+# --- Dose Predictor evaluation ---
+pymedphys         # γ-index (eval/dose_eval.py); a numpy fallback is used if absent
+
+# --- survival eval (optional; a self-contained C-index is used if absent) ---
+lifelines
+
+# --- Policy Model LLM backend (choose one; Echo backend needs neither) ---
+anthropic         # default backend, claude-opus-4-8 (vision)
+openai            # alternative backend, gpt-4o

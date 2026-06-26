@@ -1,0 +1,12 @@
+# Dose Predictor (创新点 2 upstream): structured prescription + lesion mask -> RTP dose.
+# Supervised on the real PROTEAS RTP dose; evaluated with DVH / γ-index (eval/dose_eval.py).
+data_dir: ../数据集/processed_proteas_patient_96_f16
+tp_filter: baseline      # baseline (planning state) | all
+base_ch: 16
+batch_size: 2
+lr: 2.0e-4
+wd: 0.01
+tumor_weight: 5.0        # up-weight the GTV core where dose accuracy matters
+rx_dose: 20.0            # prescription dose for V100 / DVH key points
+epochs: 200
+eval: true               # run DVH + γ-index after training

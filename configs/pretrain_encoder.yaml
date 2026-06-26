@@ -1,0 +1,20 @@
+# Stage-1 JEPA encoder pretraining (action-free, on the pretraining pool).
+# Ablation choices here are overridden by CLI flags (CLI > yaml > registry default).
+data_dir: ../数据集/pretrain_pool/yale_96_f16
+model: vit_base          # vit_small | vit_base | vit_large
+patch_size: 16
+clip_len: 2              # >=2 enables cross-temporal β / double-cross γ
+pred_dim: 384            # narrow predictor width (Brain-JEPA-style)
+pred_depth: 6
+batch_size: 4
+lr: 1.5e-4
+wd: 0.04
+epochs: 100
+zstd_alarm: 0.1          # collapse alarm threshold on z_std
+
+ablation:
+  mask: cross_modal_temporal   # random | cross_modal | cross_temporal | double_cross | cross_modal_temporal
+  teacher: ema                 # ema | static (US-JEPA SALT)
+  clinical_weighting: on       # on | off  (T1C/FLAIR up-weighted)
+  anatomical_pe: off           # off | on
+  cube_size: 96

@@ -1,0 +1,22 @@
+# Stage-2 action-conditioned predictor + SADA (PROTEAS trajectories, encoder frozen).
+data_dir: ../数据集/processed_proteas_patient_96_f16
+encoder_ckpt: outputs/jmawm/encoder/checkpoint-latest.pth
+model: vit_base
+patch_size: 16
+pred_depth: 6
+batch_size: 1          # trajectory mode: episodes vary in length
+lr: 1.0e-4
+wd: 0.01
+surv_weight: 0.5
+vol_weight: 0.5        # volume / RANO-BM head loss weight
+accum: 8              # gradient-accumulation / survival batch (Cox needs >1 sample)
+epochs: 80
+
+ablation:
+  loss: tf_rollout        # tf_only | tf_rollout (V-JEPA-2-AC dual loss)
+  dose: spatial_map       # none | scalar | spatial_map (RTP dose field + SADA, main novelty)
+  sada_radius: 1          # SADA hard-window radius r (|W|=(2r+1)^3)
+  encoder_adapt: frozen   # frozen | lora
+  rollout_steps: 2        # conservative on 40 PROTEAS patients
+  pairs: allpairs         # allpairs | adjacent
+  cube_size: 96
