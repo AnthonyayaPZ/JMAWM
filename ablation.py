@@ -75,8 +75,8 @@ ABLATION_AXES: List[AblationAxis] = [
                  "world-model rollout + survival feedback refinement loop on/off",
                  paper="反馈闭环 on/off"),
     # ---- Global data / space ----
-    AblationAxis("cube_size", [96, 128], 96, "global",
-                 "unified volume resolution (96³ confirmed; 128³ only for finer latent)",
+    AblationAxis("cube_size", [96, 128], 128, "global",
+                 "unified volume resolution used by the paper (128^3; patch 16 -> 8^3 tokens)",
                  type=int, paper="—"),
     AblationAxis("pairs", ["allpairs", "adjacent"], "allpairs", "global",
                  "stage-2 supervision pairing: all (pre,post) pairs vs adjacent only",

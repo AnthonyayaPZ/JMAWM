@@ -1,6 +1,6 @@
 # JMAWM — A JEPA-Driven Multi-Agent World Model for Tumor Treatment Planning
 
-> Brain-metastasis SRS/FSRT instantiation. 单卡 RTX 5090 (32GB)，PyTorch 2.8.0+cu128，96³ 分辨率。
+> Brain-metastasis SRS/FSRT instantiation. 单卡 RTX 5090 (32GB)，PyTorch 2.8.0+cu128，128³ 分辨率。
 
 [English](#english) · [中文](#中文)
 
@@ -77,18 +77,18 @@ optional — JMAWM falls back to built-in implementations / the offline `EchoBac
 
 ### Data
 
-96³ preprocessed data is expected under `../数据集/` (relative to the repo root):
+128³ preprocessed data is expected under `../数据集/` (relative to the repo root):
 
 ```
 ../数据集/
-├── pretrain_pool/yale_96_f16/              # Stage-1 JEPA pretraining (1299 clips)
-├── processed_proteas_patient_96_f16/       # Stage-2 + Dose Predictor (45 episodes)
+├── pretrain_pool/yale_128_f16/              # Stage-1 JEPA pretraining (1299 clips)
+├── processed_proteas_patient_128_f16/       # Stage-2 + Dose Predictor (45 episodes)
 │   └── PROTEAS-Clinical_and_demographic_data.xlsx   # survival / Δt / RT action
 └── PROTEAS_full/                           # raw NIfTI (CT, RTP dose, masks) if re-preprocessing
 ```
 
-Each patient npz holds `mri[4,96³]` (T1/T1C/T2/FLAIR), `masks[4,96³]`
-(necrosis/enhancing/edema/whole), `dose_map[1,96³]` (real RTP, Gy), `brain_mask`, `tumor_mask`.
+Each patient npz holds `mri[4,128³]` (T1/T1C/T2/FLAIR), `masks[4,128³]`
+(necrosis/enhancing/edema/whole), `dose_map[1,128³]` (real RTP, Gy), `brain_mask`, `tumor_mask`.
 
 ### Quick start (CPU smoke — no data, no GPU, no API key)
 
@@ -212,17 +212,17 @@ pip install -r JMAWM/requirements.txt
 
 ### 数据
 
-96³ 数据放在仓库根目录上一层的 `../数据集/`：
+128³ 数据放在仓库根目录上一层的 `../数据集/`：
 
 ```
 ../数据集/
-├── pretrain_pool/yale_96_f16/              # 阶段一 JEPA 预训练（1299 clips）
-├── processed_proteas_patient_96_f16/       # 阶段二 + Dose Predictor（45 episodes）
+├── pretrain_pool/yale_128_f16/              # 阶段一 JEPA 预训练（1299 clips）
+├── processed_proteas_patient_128_f16/       # 阶段二 + Dose Predictor（45 episodes）
 │   └── PROTEAS-Clinical_and_demographic_data.xlsx   # 生存 / Δt / 放疗动作
 └── PROTEAS_full/                           # 原始 NIfTI（重新预处理时用）
 ```
 
-每个患者 npz 含 `mri[4,96³]`、`masks[4,96³]`（坏死/强化/水肿/全肿瘤）、`dose_map[1,96³]`
+每个患者 npz 含 `mri[4,128³]`、`masks[4,128³]`（坏死/强化/水肿/全肿瘤）、`dose_map[1,128³]`
 （真实 RTP，Gy）、`brain_mask`、`tumor_mask`。
 
 ### 快速验证（CPU 冒烟，无需数据/GPU/API key）

@@ -58,7 +58,7 @@ def train(enc, loader_fn, device, args):
 def main():
     ap = argparse.ArgumentParser(description="JMAWM stage-1 Flow-Matching decoder")
     ap.add_argument("--config", default=None)
-    ap.add_argument("--data-dir", default="../数据集/pretrain_pool/yale_96_f16")
+    ap.add_argument("--data-dir", default="../数据集/pretrain_pool/yale_128_f16")
     ap.add_argument("--encoder-ckpt", default=None, help="frozen stage-1 encoder checkpoint")
     ap.add_argument("--model", default="vit_base")
     ap.add_argument("--patch-size", type=int, default=16)

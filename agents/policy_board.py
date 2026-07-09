@@ -22,7 +22,7 @@ not agent debate. The structure is fixed for every case (simple, reproducible, a
   Output + loop
     - structured_output 结构化输出 Agent : decision → structured RT prescription →
                    Dose Predictor → dose map → SADA → Dynamic Model. (The LLM never
-                   emits a 96³ dose map.)
+                   emits a dense 128³ dose map.)
     - closed_loop  闭环 Agent : condenses the Dynamic Model rollout (volume/RANO/
                    survival trajectory) into structured feedback for the attending.
 

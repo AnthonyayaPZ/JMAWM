@@ -24,20 +24,80 @@ import csv
 import os
 from collections import defaultdict
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 import numpy as np
 import torch
 from torch.utils.data import Dataset
 
 from JMAWM.clinical import (
-    N_CLINICAL, N_CONT, N_SYSTEMIC, clinical_vector, parse_clinical_json, parse_clinical_xlsx,
+    N_CLINICAL, N_CONT, N_SYSTEMIC, canonical, clinical_vector, parse_clinical_json, parse_clinical_xlsx,
     records_for_episode, rt_featurize, systemic_vector, tp_order, treatment_index,
 )
 
 MODALITIES = ["t1", "t1c", "t2", "fla"]
 CLINICAL_XLSX_NAME = "PROTEAS-Clinical_and_demographic_data.xlsx"
 CLINICAL_JSON_NAME = "clinical_cfb.json"  # external cohorts (e.g. CFB-GBM): pre-built records
+
+
+def _split_label(info: dict) -> str:
+    """Stratification label for patient-level folds.
+
+    PROTEAS is primarily stratified by RT modality. For CFB-GBM, treatment_type alone
+    can be identical across regimens, so dose/fractionation is included to separate
+    60 Gy/30 fx from 40.05 Gy/15 fx.
+    """
+    cont = np.asarray(info.get("cont_params", np.zeros(N_CONT)), dtype=np.float32)
+    total = round(float(cont[0]), 2) if cont.size else 0.0
+    nfx = round(float(cont[1]), 2) if cont.size > 1 else 0.0
+    return f"{int(info.get('treatment_type', 0))}:{total}:{nfx}"
+
+
+def _patient_level_split(items: List,
+                         episode_fn: Callable,
+                         info_fn: Callable,
+                         split: str = "all",
+                         fold: Optional[int] = None,
+                         n_folds: int = 5,
+                         fold_seed: int = 0) -> List:
+    """Filter episode-level items by canonical-patient folds.
+
+    The paper reports patient-level 5-fold CV repeated over seeds. This helper keeps
+    every episode, transition, dose sample, and follow-up from a patient in one fold.
+    Stratification is done at the patient level by RT modality/regimen.
+    """
+    if split == "all" or fold is None:
+        return list(items)
+    if split not in {"train", "test", "val"}:
+        raise ValueError("split must be one of: all, train, test, val")
+    if n_folds < 2:
+        raise ValueError("n_folds must be >= 2")
+
+    patient_labels: Dict[str, str] = {}
+    for item in items:
+        pid = canonical(episode_fn(item))
+        patient_labels.setdefault(pid, _split_label(info_fn(item)))
+
+    buckets: Dict[str, List[str]] = defaultdict(list)
+    for pid, label in patient_labels.items():
+        buckets[label].append(pid)
+
+    rng = np.random.default_rng(fold_seed)
+    folds = [set() for _ in range(n_folds)]
+    for label in sorted(buckets):
+        patients = sorted(buckets[label])
+        rng.shuffle(patients)
+        for i, pid in enumerate(patients):
+            folds[i % n_folds].add(pid)
+
+    fold = int(fold) % n_folds
+    if split == "test":
+        keep = folds[fold]
+    elif split == "val":
+        keep = folds[(fold + 1) % n_folds]
+    else:
+        keep = set(patient_labels) - folds[fold]
+    return [item for item in items if canonical(episode_fn(item)) in keep]
 
 
 def _days(d0: str, d1: str) -> float:
@@ -168,7 +228,9 @@ def _tp_date(info: dict, tp: str):
 # --------------------------------------------------------------------------- #
 class ProteasPairDataset(Dataset):
     def __init__(self, patient_dir: str, pairs: str = "allpairs", load_dtype: str = "float16",
-                 clinical_xlsx: Optional[str] = None, require_clinical: bool = False):
+                 clinical_xlsx: Optional[str] = None, require_clinical: bool = False,
+                 split: str = "all", fold: Optional[int] = None,
+                 n_folds: int = 5, fold_seed: int = 0):
         self.dir = patient_dir.rstrip("/")
         self.np_dtype = {"float16": np.float16, "float32": np.float32}[load_dtype]
         self.clinical, self.has_clinical = _resolve_clinical(self.dir, clinical_xlsx, require_clinical)
@@ -186,6 +248,12 @@ class ProteasPairDataset(Dataset):
                 else [(i, i + 1) for i in range(len(rs) - 1)]
             for i, j in combos:
                 self.pairs.append((rs[i], rs[j], info))
+        self.pairs = _patient_level_split(
+            self.pairs,
+            episode_fn=lambda item: item[0]["episode"],
+            info_fn=lambda item: item[2],
+            split=split, fold=fold, n_folds=n_folds, fold_seed=fold_seed,
+        )
 
     def __len__(self):
         return len(self.pairs)
@@ -237,7 +305,8 @@ class ProteasTrajectoryDataset(Dataset):
 
     def __init__(self, patient_dir: str, load_dtype: str = "float16",
                  clinical_xlsx: Optional[str] = None, require_clinical: bool = False,
-                 min_len: int = 2):
+                 min_len: int = 2, split: str = "all", fold: Optional[int] = None,
+                 n_folds: int = 5, fold_seed: int = 0):
         self.dir = patient_dir.rstrip("/")
         self.np_dtype = {"float16": np.float16, "float32": np.float32}[load_dtype]
         self.clinical, self.has_clinical = _resolve_clinical(self.dir, clinical_xlsx, require_clinical)
@@ -250,8 +319,14 @@ class ProteasTrajectoryDataset(Dataset):
             rs = sorted(rs, key=lambda r: tp_order(r["tp"]))
             if len(rs) >= min_len:
                 self.episodes.append((ep, rs, _episode_clinical(ep, self.clinical)))
+        self.episodes = _patient_level_split(
+            self.episodes,
+            episode_fn=lambda item: item[0],
+            info_fn=lambda item: item[2],
+            split=split, fold=fold, n_folds=n_folds, fold_seed=fold_seed,
+        )
         if not self.episodes:
-            raise RuntimeError(f"no episode with >= {min_len} timepoints in {self.dir}")
+            raise RuntimeError(f"no episode with >= {min_len} timepoints in {self.dir} for split={split}, fold={fold}")
 
     def __len__(self):
         return len(self.episodes)
@@ -319,7 +394,9 @@ class ProteasDoseDataset(Dataset):
 
     def __init__(self, patient_dir: str, load_dtype: str = "float16",
                  clinical_xlsx: Optional[str] = None, require_clinical: bool = False,
-                 tp_filter: str = "baseline", dose_eps: float = 1.0):
+                 tp_filter: str = "baseline", dose_eps: float = 1.0,
+                 split: str = "all", fold: Optional[int] = None,
+                 n_folds: int = 5, fold_seed: int = 0):
         self.dir = patient_dir.rstrip("/")
         self.np_dtype = {"float16": np.float16, "float32": np.float32}[load_dtype]
         self.clinical, self.has_clinical = _resolve_clinical(self.dir, clinical_xlsx, require_clinical)
@@ -335,8 +412,14 @@ class ProteasDoseDataset(Dataset):
             cand = cand or rs[:1]
             for r in cand:
                 self.samples.append((r, info))
+        self.samples = _patient_level_split(
+            self.samples,
+            episode_fn=lambda item: item[0]["episode"],
+            info_fn=lambda item: item[1],
+            split=split, fold=fold, n_folds=n_folds, fold_seed=fold_seed,
+        )
         if not self.samples:
-            raise RuntimeError(f"no dose-planning volume found in {self.dir}")
+            raise RuntimeError(f"no dose-planning volume found in {self.dir} for split={split}, fold={fold}")
         self.dose_eps = dose_eps
 
     def __len__(self):

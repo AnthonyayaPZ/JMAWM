@@ -33,7 +33,7 @@ from JMAWM.models.sada import SADABlock, build_window_index
 
 
 class ACPredictor(nn.Module):
-    def __init__(self, embed_dim=768, grid_size=(6, 6, 6), depth=6, num_heads=12,
+    def __init__(self, embed_dim=768, grid_size=(8, 8, 8), depth=6, num_heads=12,
                  mlp_ratio=4.0, sada_radius=1):
         super().__init__()
         self.embed_dim = embed_dim

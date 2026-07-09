@@ -12,8 +12,8 @@ with T=1 and encoded by the frozen target encoder -> per-(modality,patch) tokens
 
     python -m JMAWM.eval.probing --method jmawm --ckpt <enc.pth> \
         --protocol train_test --dataset yale --task age \
-        --data-dir pretrain_pool/yale_96_f16 --clinical-xlsx <yale.xlsx> \
-        --transfer-dataset proteas --transfer-data-dir processed_proteas_patient_96_f16 \
+        --data-dir pretrain_pool/yale_128_f16 --clinical-xlsx <yale.xlsx> \
+        --transfer-dataset proteas --transfer-data-dir processed_proteas_patient_128_f16 \
         --n-runs 5 --probe both --out outputs/table1/jmawm_age.json
 """
 
@@ -35,7 +35,8 @@ from JMAWM.eval.probe_tasks import ProbeTask, build_task
 # --------------------------------------------------------------------------- #
 # Feature extractor (JMAWM frozen CMT encoder)
 # --------------------------------------------------------------------------- #
-def load_jmawm_feature_extractor(ckpt_path, device, model_name="vit_base", patch_size=16):
+def load_jmawm_feature_extractor(ckpt_path, device, model_name="vit_base", patch_size=16,
+                                 img_size=128):
     """Return (module, embed_dim, fn) where fn(x:[B,4,S,S,S]) -> tokens [B, 4·Nsp, D]."""
     from JMAWM.models.encoder import build_jepa_encoder, load_frozen_encoder
     if ckpt_path:
@@ -45,7 +46,7 @@ def load_jmawm_feature_extractor(ckpt_path, device, model_name="vit_base", patch
         cfg = _t.load(ckpt_path, map_location="cpu").get("config", {})
         _ = cfg  # model_name already handled by load_frozen_encoder defaults
     else:
-        enc = build_jepa_encoder(model_name, img_size=96, patch_size=patch_size).to(device)
+        enc = build_jepa_encoder(model_name, img_size=img_size, patch_size=patch_size).to(device)
         for p in enc.parameters():
             p.requires_grad_(False)
         print("[jmawm] no ckpt — random-init encoder (pipeline smoke only).", flush=True)
@@ -309,6 +310,8 @@ def main():
     ap.add_argument("--ckpt", default=None)
     ap.add_argument("--model", default="vit_base")
     ap.add_argument("--patch-size", type=int, default=16)
+    ap.add_argument("--img-size", type=int, default=128,
+                    help="used only for random-init smoke/probing without --ckpt")
     ap.add_argument("--protocol", default="cv", choices=["cv", "train_test"])
     ap.add_argument("--dataset", default="proteas", choices=["proteas", "yale"])
     ap.add_argument("--task", required=False)
@@ -331,7 +334,8 @@ def main():
     if args.smoke:
         _smoke(); return
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    _, dim, fn = load_jmawm_feature_extractor(args.ckpt, device, args.model, args.patch_size)
+    _, dim, fn = load_jmawm_feature_extractor(args.ckpt, device, args.model,
+                                              args.patch_size, args.img_size)
     src = build_task(args.dataset, args.task, args.data_dir, args.clinical_xlsx, args.clinical_csv)
     if args.protocol == "cv":
         result = run_cv_protocol(src, fn, device, args)

@@ -1,5 +1,5 @@
 # Stage-2 action-conditioned predictor + SADA (PROTEAS trajectories, encoder frozen).
-data_dir: ../数据集/processed_proteas_patient_96_f16
+data_dir: ../数据集/processed_proteas_patient_128_f16
 encoder_ckpt: outputs/jmawm/encoder/checkpoint-latest.pth
 model: vit_base
 patch_size: 16
@@ -19,4 +19,4 @@ ablation:
   encoder_adapt: frozen   # frozen | lora
   rollout_steps: 2        # conservative on 40 PROTEAS patients
   pairs: allpairs         # allpairs | adjacent
-  cube_size: 96
+  cube_size: 128

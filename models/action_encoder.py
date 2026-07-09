@@ -45,7 +45,7 @@ TREATMENT_TYPES = ["SRS", "FSRT", "WBRT"]
 class DoseFieldEncoder(nn.Module):
     """Encode RTP dose map [B,1,S,S,S] into per-token reps [B,Nsp,D] on the patch grid."""
 
-    def __init__(self, img_size=96, patch_size=16, embed_dim=768, base_ch=16):
+    def __init__(self, img_size=128, patch_size=16, embed_dim=768, base_ch=16):
         super().__init__()
         # strided conv stack down to the patch grid, then 1x1 to embed_dim
         layers, ch_in, stride_total = [], 1, 1
@@ -73,7 +73,7 @@ class DoseFieldEncoder(nn.Module):
 
 class ActionEncoder(nn.Module):
     def __init__(self, embed_dim=768, n_treatment_types=3, n_cont=15, n_clinical=8,
-                 n_systemic=5, dose: str = "spatial_map", img_size=96, patch_size=16,
+                 n_systemic=5, dose: str = "spatial_map", img_size=128, patch_size=16,
                  use_bed: bool = True, n_fx_index: int = 1):
         super().__init__()
         assert dose in ("none", "scalar", "spatial_map", "spatial_global")

@@ -1,6 +1,6 @@
 # Dose Predictor (创新点 2 upstream): structured prescription + lesion mask -> RTP dose.
 # Supervised on the real PROTEAS RTP dose; evaluated with DVH / γ-index (eval/dose_eval.py).
-data_dir: ../数据集/processed_proteas_patient_96_f16
+data_dir: ../数据集/processed_proteas_patient_128_f16
 tp_filter: baseline      # baseline (planning state) | all
 base_ch: 16
 batch_size: 2

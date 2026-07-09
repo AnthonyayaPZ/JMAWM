@@ -1,6 +1,6 @@
 """Dose Predictor — structured prescription + lesion mask → RTP dose field (创新点 2 upstream).
 
-In JMAWM the LLM agents never emit a 128³/96³ dose map directly. Instead the policy
+In JMAWM the LLM agents never emit a dense 128³ dose map directly. Instead the policy
 layer emits a *structured prescription* (RT type, total dose, fractions, dose/fx),
 and this neural Dose Predictor turns it — together with the lesion masks and location
 — into a spatial dose field d ∈ R^{1×S³} (Gy). That field is then BED-converted and

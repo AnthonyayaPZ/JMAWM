@@ -134,7 +134,7 @@ class Block(nn.Module):
 class PatchEmbed3D(nn.Module):
     """Cube-patch embedding via a single strided Conv3d."""
 
-    def __init__(self, img_size=96, patch_size=16, in_chans=4, embed_dim=768):
+    def __init__(self, img_size=128, patch_size=16, in_chans=4, embed_dim=768):
         super().__init__()
         if isinstance(img_size, int):
             img_size = (img_size, img_size, img_size)

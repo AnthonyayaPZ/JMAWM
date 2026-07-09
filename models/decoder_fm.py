@@ -45,7 +45,7 @@ class _ResBlock3d(nn.Module):
 class FlowMatchingDecoder(nn.Module):
     """Velocity field v_θ(x_τ, τ | z) -> out_chans MRI volume."""
 
-    def __init__(self, embed_dim=768, grid_size=(6, 6, 6), img_size=96, patch_size=16,
+    def __init__(self, embed_dim=768, grid_size=(8, 8, 8), img_size=128, patch_size=16,
                  out_chans=4, base_ch=32, cond_dim=256):
         super().__init__()
         self.out_chans = out_chans

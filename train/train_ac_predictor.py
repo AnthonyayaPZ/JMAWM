@@ -177,7 +177,7 @@ def train(enc, loader_fn, device, args, abl):
 def main():
     ap = argparse.ArgumentParser(description="JMAWM stage-2 AC predictor")
     ap.add_argument("--config", default=None)
-    ap.add_argument("--data-dir", default="../数据集/processed_proteas_patient_96_f16")
+    ap.add_argument("--data-dir", default="../数据集/processed_proteas_patient_128_f16")
     ap.add_argument("--clinical-xlsx", default=None, help="defaults to <data-dir>/PROTEAS-Clinical_and_demographic_data.xlsx")
     ap.add_argument("--require-clinical", action="store_true", help="error (not warn) if clinical xlsx missing")
     ap.add_argument("--encoder-ckpt", default=None)
@@ -195,6 +195,11 @@ def main():
     ap.add_argument("--steps", type=int, default=0, help="global step cap (0 = unlimited)")
     ap.add_argument("--log-every", type=int, default=20)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--fold", type=int, default=None,
+                    help="patient-level CV test fold; training uses all other folds")
+    ap.add_argument("--n-folds", type=int, default=5)
+    ap.add_argument("--fold-seed", type=int, default=0,
+                    help="seed for patient-fold assignment; --seed remains the training seed")
     ap.add_argument("--out", default="outputs/jmawm/ac_predictor")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--smoke-size", type=int, default=32)
@@ -205,6 +210,8 @@ def main():
     args = ap.parse_args()
     cfg = build_config(args, stage="ac_predictor")
     apply_yaml_overrides(args, cfg, ap)
+    cfg["cv"] = {"fold": args.fold, "n_folds": args.n_folds, "fold_seed": args.fold_seed}
+    cfg["seed"] = args.seed
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() and not args.smoke else "cpu")
     abl = cfg["ablation"]
@@ -231,7 +238,9 @@ def main():
 
         def loader_fn():
             ds = ProteasTrajectoryDataset(args.data_dir, clinical_xlsx=args.clinical_xlsx,
-                                          require_clinical=args.require_clinical)
+                                          require_clinical=args.require_clinical,
+                                          split="train", fold=args.fold,
+                                          n_folds=args.n_folds, fold_seed=args.fold_seed)
             return torch.utils.data.DataLoader(ds, batch_size=args.batch_size, shuffle=True,
                                                num_workers=2)
     else:
@@ -240,7 +249,9 @@ def main():
 
         def loader_fn():
             ds = ProteasTrajectoryDataset(args.data_dir, clinical_xlsx=args.clinical_xlsx,
-                                          require_clinical=args.require_clinical)
+                                          require_clinical=args.require_clinical,
+                                          split="train", fold=args.fold,
+                                          n_folds=args.n_folds, fold_seed=args.fold_seed)
             return torch.utils.data.DataLoader(ds, batch_size=args.batch_size, shuffle=True,
                                                num_workers=2)
 

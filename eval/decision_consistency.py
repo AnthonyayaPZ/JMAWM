@@ -16,7 +16,7 @@ from running `decision_loop` per patient. Offline (EchoBackend) the systemic axi
 empty (no systemic agent output) — use a real LLM backend to populate it.
 
     python -m JMAWM.eval.decision_consistency \
-        --clinical-xlsx ../数据集/processed_proteas_patient_96_f16/PROTEAS-Clinical_and_demographic_data.xlsx
+        --clinical-xlsx ../数据集/processed_proteas_patient_128_f16/PROTEAS-Clinical_and_demographic_data.xlsx
     python -m JMAWM.eval.decision_consistency --smoke      # synthetic cohort, no data
 """
 

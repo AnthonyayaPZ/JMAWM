@@ -103,7 +103,7 @@ def train(cfg, loader_fn, device, args):
 def main():
     ap = argparse.ArgumentParser(description="JMAWM stage-1 encoder pretraining")
     ap.add_argument("--config", default=None)
-    ap.add_argument("--data-dir", default="../数据集/pretrain_pool/yale_96_f16")
+    ap.add_argument("--data-dir", default="../数据集/pretrain_pool/yale_128_f16")
     ap.add_argument("--model", default="vit_base")
     ap.add_argument("--patch-size", type=int, default=16)
     ap.add_argument("--clip-len", type=int, default=2)

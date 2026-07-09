@@ -41,7 +41,7 @@ def gather_tokens(x: torch.Tensor, idx) -> torch.Tensor:
 class CMTTokenizer(nn.Module):
     """Cross-modal/temporal tokenizer: [B,T,M,S,S,S] -> [B, T*M*Nsp, D] tokens."""
 
-    def __init__(self, img_size=96, patch_size=16, n_modalities=4, embed_dim=768,
+    def __init__(self, img_size=128, patch_size=16, n_modalities=4, embed_dim=768,
                  delta_t_dim: Optional[int] = None, anatomical_pe: bool = False):
         super().__init__()
         self.M = n_modalities
@@ -100,7 +100,7 @@ class CMTTokenizer(nn.Module):
 class CMTViTEncoder(nn.Module):
     """Tokenizer + Transformer blocks; can encode the full clip or a token subset."""
 
-    def __init__(self, img_size=96, patch_size=16, n_modalities=4, embed_dim=768,
+    def __init__(self, img_size=128, patch_size=16, n_modalities=4, embed_dim=768,
                  depth=12, num_heads=12, mlp_ratio=4.0, anatomical_pe=False):
         super().__init__()
         self.embed_dim = embed_dim
@@ -180,7 +180,7 @@ class JEPAEncoder3D(nn.Module):
         return self.context_encoder(x, seq_available, delta_t, idx=ctx_idx)
 
 
-def build_jepa_encoder(model_name="vit_base", img_size=96, patch_size=16, n_modalities=4,
+def build_jepa_encoder(model_name="vit_base", img_size=128, patch_size=16, n_modalities=4,
                        teacher="ema", ema_momentum=0.996, anatomical_pe=False) -> JEPAEncoder3D:
     cfg = {"vit_small": dict(embed_dim=384, depth=12, num_heads=6),
            "vit_base":  dict(embed_dim=768, depth=12, num_heads=12),
@@ -190,7 +190,7 @@ def build_jepa_encoder(model_name="vit_base", img_size=96, patch_size=16, n_moda
                          anatomical_pe=anatomical_pe, **cfg)
 
 
-def load_frozen_encoder(ckpt_path: str, model_name="vit_base", img_size=96, patch_size=16,
+def load_frozen_encoder(ckpt_path: str, model_name="vit_base", img_size=128, patch_size=16,
                         device="cpu") -> JEPAEncoder3D:
     """Rebuild a JEPA encoder from a stage-1 checkpoint and freeze it (stages 2/decoder)."""
     ckpt = torch.load(ckpt_path, map_location="cpu")

@@ -1,5 +1,5 @@
 # Stage-1 Flow-Matching decoder (encoder frozen). Decoupled, on-demand visualization.
-data_dir: ../数据集/pretrain_pool/yale_96_f16
+data_dir: ../数据集/pretrain_pool/yale_128_f16
 encoder_ckpt: outputs/jmawm/encoder/checkpoint-latest.pth
 model: vit_base
 patch_size: 16
@@ -10,4 +10,4 @@ wd: 0.01
 epochs: 50
 
 ablation:
-  cube_size: 96
+  cube_size: 128
